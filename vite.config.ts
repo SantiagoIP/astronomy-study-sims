@@ -1,25 +1,14 @@
 import { defineConfig } from 'vite'
-import { resolve } from 'path'
+import { VITE_HTML_INPUTS } from './src/catalog/viteInputs'
 
 export default defineConfig({
   base: './',
-  server: {
-    allowedHosts: true,
-  },
-  preview: {
-    allowedHosts: true,
-  },
+  server: { allowedHosts: true },
+  preview: { allowedHosts: true },
   build: {
     rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        keplerSecondLaw: resolve(__dirname, 'kepler-second-law.html'),
-        ellipseEccentricity: resolve(__dirname, 'ellipse-eccentricity.html'),
-        keplerThirdLaw: resolve(__dirname, 'kepler-third-law.html'),
-      },
+      input: VITE_HTML_INPUTS,
     },
   },
-  test: {
-    include: ['src/**/*.test.ts'],
-  },
+  test: { include: ['src/**/*.test.ts'] },
 })

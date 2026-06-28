@@ -1,52 +1,54 @@
 import '../../style.css'
 import {
-  clearCanvas,
-  drawFilledWedge,
+  drawFilledWedgeAlpha,
   drawLine,
   drawOrbitPath,
+  drawOrbitTrail,
   drawPoint,
-  fitOrbitToCanvas,
-  resizeCanvas,
+  drawPulsingPoint,
+  drawText,
+  drawVelocityArrowFromPoints,
 } from '../../shared/canvas'
-import { createSimShell } from '../../shared/simLayout'
+import { sliderControl, statBlock, buttonRow } from '../../shared/controls'
+import { createSimShell } from '../../shared/simShell'
+import { formatStat } from '../../shared/motion'
+import { beginSpaceFrame } from '../../shared/simScene'
 import {
   distanceFromFocus,
   positionFromEccentricAnomaly,
   sampleEllipse,
   solveKeplerEquation,
   sweptArea,
+  type Vec2,
 } from '../../shared/orbitMath'
 
-const OPENSTAX_URL =
-  'https://openstax.org/books/astronomy-2e/pages/3-1-the-laws-of-planetary-motion'
-
-const { canvas, controls } = createSimShell({
-  title: "Kepler's Second Law",
-  subtitle: 'Equal areas in equal times — a line from the Sun to a planet sweeps equal areas in equal intervals.',
-  openStaxUrl: OPENSTAX_URL,
+const shell = createSimShell({
+  simId: 'kepler-second-law',
   controlsHtml: `
-    <label>Eccentricity <span class="value" id="ecc-val">0.50</span>
-      <input type="range" id="ecc" min="0" max="0.9" step="0.01" value="0.5" />
-    </label>
-    <button class="primary" id="play">Pause</button>
-    <button class="secondary" id="step">Step once</button>
-    <button class="secondary" id="reset">Reset orbit</button>
-    <div class="stat">Area A₁ (last step): <strong id="area1">—</strong></div>
-    <div class="stat">Area A₂ (this step): <strong id="area2">—</strong></div>
-    <div class="stat">Speed (arc/step): <strong id="speed">—</strong></div>
-    <div class="stat">Distance from Sun: <strong id="dist">—</strong> AU</div>
+    ${sliderControl('ecc', 'Eccentricity', 0, 0.9, 0.01, 0.5)}
+    ${buttonRow([
+      { id: 'play', label: 'Pause', className: 'primary' },
+      { id: 'step', label: 'Step once' },
+      { id: 'reset', label: 'Reset orbit' },
+    ])}
+    ${statBlock('area1', 'Area A₁ (last step)')}
+    ${statBlock('area2', 'Area A₂ (this step)')}
+    ${statBlock('speed', 'Speed (arc/step)')}
+    ${statBlock('dist', 'Distance from Sun', '— AU')}
   `,
 })
 
+const ctx = shell.canvas!
+const controls = shell.controls
 const eccInput = controls.querySelector<HTMLInputElement>('#ecc')!
 const eccVal = controls.querySelector('#ecc-val')!
 const playBtn = controls.querySelector('#play')!
 const stepBtn = controls.querySelector('#step')!
 const resetBtn = controls.querySelector('#reset')!
-const area1El = controls.querySelector('#area1')!
-const area2El = controls.querySelector('#area2')!
-const speedEl = controls.querySelector('#speed')!
-const distEl = controls.querySelector('#dist')!
+const area1El = controls.querySelector<HTMLElement>('#area1')!
+const area2El = controls.querySelector<HTMLElement>('#area2')!
+const speedEl = controls.querySelector<HTMLElement>('#speed')!
+const distEl = controls.querySelector<HTMLElement>('#dist')!
 
 const a = 1
 let e = 0.5
@@ -54,18 +56,40 @@ let meanAnomaly = 0
 const dM = (2 * Math.PI) / 52
 let playing = true
 let lastArea = 0
-let prevE = 0
-let wedgePoints: ReturnType<typeof positionFromEccentricAnomaly>[] = []
+let wedgePoints: Vec2[] = []
+let prevWedgePoints: Vec2[] = []
 let lastWedgeArea = 0
 let lastStepTime = 0
 const stepIntervalMs = 600
+const trail: Vec2[] = []
+const maxTrail = 80
+
+let displayM = meanAnomaly
+let wedgeReveal = 1
+let prevWedgeReveal = 1
+let challengeHide = false
+
+shell.onChallengeModeChange((active) => {
+  challengeHide = active
+  if (active) {
+    wedgePoints = []
+    prevWedgePoints = []
+    lastArea = 0
+    lastWedgeArea = 0
+    wedgeReveal = 0
+    prevWedgeReveal = 0
+    area1El.textContent = '—'
+    area2El.textContent = '—'
+    speedEl.textContent = '—'
+  }
+})
 
 function getE(M: number): number {
   return solveKeplerEquation(M, e)
 }
 
 function sampleArc(E1: number, E2: number, n = 24) {
-  const pts = []
+  const pts: Vec2[] = []
   for (let i = 0; i <= n; i++) {
     const E = E1 + ((E2 - E1) * i) / n
     pts.push(positionFromEccentricAnomaly(E, a, e))
@@ -78,63 +102,104 @@ function advanceStep() {
   meanAnomaly += dM
   const E2 = getE(meanAnomaly)
   lastArea = lastWedgeArea
+  prevWedgePoints = wedgePoints
+  prevWedgeReveal = wedgeReveal
   lastWedgeArea = sweptArea(a, e, E1, E2)
   wedgePoints = sampleArc(E1, E2)
-  prevE = E2
+  wedgeReveal = 0
 
   const p1 = positionFromEccentricAnomaly(E1, a, e)
   const p2 = positionFromEccentricAnomaly(E2, a, e)
+  trail.push(p2)
+  if (trail.length > maxTrail) trail.shift()
   const arcLen = Math.hypot(p2.x - p1.x, p2.y - p1.y)
 
-  area1El.textContent = lastArea > 0 ? lastArea.toFixed(4) : '—'
-  area2El.textContent = lastWedgeArea.toFixed(4)
-  speedEl.textContent = arcLen.toFixed(4)
-  distEl.textContent = distanceFromFocus(p2).toFixed(3)
+  if (!challengeHide) {
+    formatStat(area1El, lastArea > 0 ? lastArea.toFixed(4) : '—')
+    formatStat(area2El, lastWedgeArea.toFixed(4))
+    formatStat(speedEl, arcLen.toFixed(4))
+    formatStat(distEl, `${distanceFromFocus(p2).toFixed(3)} AU`)
+  }
 }
 
 function reset() {
   meanAnomaly = 0
+  displayM = 0
   lastArea = 0
   lastWedgeArea = 0
   wedgePoints = []
-  prevE = getE(0)
+  prevWedgePoints = []
+  wedgeReveal = challengeHide ? 0 : 1
+  prevWedgeReveal = wedgeReveal
+  trail.length = 0
   area1El.textContent = '—'
   area2El.textContent = '—'
-  const p = positionFromEccentricAnomaly(prevE, a, e)
-  speedEl.textContent = '0'
-  distEl.textContent = distanceFromFocus(p).toFixed(3)
+  const p = positionFromEccentricAnomaly(getE(0), a, e)
+  speedEl.textContent = challengeHide ? '—' : '0'
+  distEl.textContent = `${distanceFromFocus(p).toFixed(3)} AU`
 }
 
-function draw() {
-  const ctx = resizeCanvas(canvas)
+function draw(time: number) {
   const extent = a * (1 + e) * 1.15
-  const t = fitOrbitToCanvas(canvas, extent)
-  clearCanvas(ctx)
+  const { ctx: c, t } = beginSpaceFrame(ctx, extent, time)
 
   const orbit = sampleEllipse(a, e)
-  drawOrbitPath(ctx, orbit, t)
+  drawOrbitPath(c, orbit, t)
 
-  if (wedgePoints.length > 0) {
-    drawFilledWedge(ctx, { x: 0, y: 0 }, wedgePoints, t, 'rgba(250, 204, 21, 0.35)')
+  const perihelion = positionFromEccentricAnomaly(0, a, e)
+  const aphelion = positionFromEccentricAnomaly(Math.PI, a, e)
+  drawPoint(c, perihelion, t, 4, '#f87171')
+  drawPoint(c, aphelion, t, 4, '#60a5fa')
+  drawText(c, 'perihelion', { x: perihelion.x, y: perihelion.y - 0.08 }, t, '#f87171', '11px system-ui', 'center')
+  drawText(c, 'aphelion', { x: aphelion.x, y: aphelion.y + 0.12 }, t, '#60a5fa', '11px system-ui', 'center')
+
+  const showWedges = !challengeHide || wedgePoints.length > 0
+  if (showWedges && prevWedgePoints.length > 0) {
+    drawFilledWedgeAlpha(c, { x: 0, y: 0 }, prevWedgePoints, t, 'rgb(96, 165, 250)', prevWedgeReveal)
+  }
+  if (showWedges && wedgePoints.length > 0) {
+    drawFilledWedgeAlpha(c, { x: 0, y: 0 }, wedgePoints, t, 'rgb(250, 204, 21)', wedgeReveal)
   }
 
-  const E = getE(meanAnomaly)
-  const planet = positionFromEccentricAnomaly(E, a, e)
-  drawLine(ctx, { x: 0, y: 0 }, planet, t, 'rgba(250, 204, 21, 0.6)', 1.5)
-  drawPoint(ctx, { x: 0, y: 0 }, t, 10, '#fbbf24')
-  drawPoint(ctx, planet, t, 7, '#60a5fa')
+  if (trail.length > 1) drawOrbitTrail(c, trail, t)
 
-  ctx.fillStyle = '#9aa8c4'
-  ctx.font = '12px system-ui'
-  ctx.fillText('Sun', t.offsetX + 14, t.offsetY - 4)
+  const E = getE(displayM)
+  const planet = positionFromEccentricAnomaly(E, a, e)
+  const Eprev = getE(Math.max(0, displayM - dM * 0.5))
+  const prevP = positionFromEccentricAnomaly(Eprev, a, e)
+
+  drawLine(c, { x: 0, y: 0 }, planet, t, 'rgba(250, 204, 21, 0.6)', 1.5)
+  drawPulsingPoint(c, { x: 0, y: 0 }, t, 10, '#fbbf24', time)
+  drawPoint(c, planet, t, 7, '#60a5fa')
+  drawVelocityArrowFromPoints(c, prevP, planet, t)
+
+  drawText(c, 'Sun', { x: 0.06, y: 0.04 }, t, '#fbbf24')
+  drawText(c, 'Δt = constant each step', { x: -extent * 0.95, y: extent * 0.9 }, t, '#94a3b8', '12px system-ui')
+  if (showWedges && prevWedgePoints.length > 0 && prevWedgeReveal > 0.3) {
+    drawText(c, 'A₁', { x: -0.15, y: 0.12 }, t, '#60a5fa', '12px system-ui', 'center')
+  }
+  if (showWedges && wedgePoints.length > 0 && wedgeReveal > 0.3) {
+    const mid = wedgePoints[Math.floor(wedgePoints.length / 2)]!
+    drawText(c, 'A₂', { x: mid.x * 0.55, y: mid.y * 0.55 }, t, '#facc15', '12px system-ui', 'center')
+  }
 }
 
+let lastFrame = performance.now()
 function loop(now: number) {
+  const dt = Math.min((now - lastFrame) / 1000, 0.1)
+  lastFrame = now
+  const time = now / 1000
+
   if (playing && now - lastStepTime >= stepIntervalMs) {
     advanceStep()
     lastStepTime = now
   }
-  draw()
+
+  displayM += (meanAnomaly - displayM) * (1 - Math.exp(-8 * dt))
+  if (wedgeReveal < 1) wedgeReveal = Math.min(1, wedgeReveal + dt * 3.3)
+  if (prevWedgeReveal < 1 && wedgePoints.length > 0) prevWedgeReveal = 1
+
+  draw(time)
   requestAnimationFrame(loop)
 }
 
@@ -153,12 +218,10 @@ stepBtn.addEventListener('click', () => {
   playing = false
   playBtn.textContent = 'Play'
   advanceStep()
-  draw()
 })
 
 resetBtn.addEventListener('click', reset)
-
-window.addEventListener('resize', draw)
+window.addEventListener('resize', () => draw(performance.now() / 1000))
 
 reset()
 lastStepTime = performance.now()
