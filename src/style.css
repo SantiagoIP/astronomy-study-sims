@@ -1,0 +1,307 @@
+:root {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #e8ecf4;
+  background: #0b1020;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+a {
+  color: #7eb8ff;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+#app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.catalog-header {
+  margin-bottom: 2rem;
+}
+
+.catalog-header h1 {
+  font-size: 2rem;
+  margin: 0 0 0.25rem;
+  color: #fff;
+}
+
+.catalog-header .tagline {
+  color: #9aa8c4;
+  margin: 0 0 0.5rem;
+}
+
+.catalog-header .version {
+  display: inline-block;
+  background: #1a2744;
+  color: #7eb8ff;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.sim-card {
+  background: #141c32;
+  border: 1px solid #243052;
+  border-radius: 12px;
+  padding: 1.25rem;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.sim-card:hover {
+  border-color: #4a6fa5;
+  transform: translateY(-2px);
+}
+
+.sim-card h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+  color: #fff;
+}
+
+.sim-card p {
+  color: #9aa8c4;
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.sim-card .chapter {
+  font-size: 0.75rem;
+  color: #6b7a99;
+  margin-bottom: 0.75rem;
+}
+
+.sim-card .launch {
+  display: inline-block;
+  background: #2563eb;
+  color: #fff;
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.sim-card .launch:hover {
+  background: #1d4ed8;
+  text-decoration: none;
+}
+
+.catalog-footer {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #243052;
+  color: #6b7a99;
+  font-size: 0.85rem;
+}
+
+.sim-header {
+  margin-bottom: 1.25rem;
+}
+
+.sim-header .back-link {
+  font-size: 0.9rem;
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.sim-header h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.25rem;
+  color: #fff;
+}
+
+.sim-header .subtitle {
+  color: #9aa8c4;
+  margin: 0 0 0.5rem;
+}
+
+.sim-header .openstax-link {
+  font-size: 0.85rem;
+}
+
+.sim-main {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.sim-main--no-canvas {
+  grid-template-columns: 1fr;
+  max-width: 520px;
+}
+
+@media (max-width: 768px) {
+  .sim-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.canvas-wrap {
+  background: #080c18;
+  border: 1px solid #243052;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 420px;
+}
+
+.sim-controls {
+  background: #141c32;
+  border: 1px solid #243052;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.sim-controls label {
+  display: block;
+  font-size: 0.85rem;
+  color: #9aa8c4;
+  margin-bottom: 0.75rem;
+}
+
+.sim-controls label span.value {
+  float: right;
+  color: #fff;
+  font-weight: 600;
+}
+
+.sim-controls input[type='range'] {
+  width: 100%;
+  margin-top: 0.35rem;
+  accent-color: #2563eb;
+}
+
+.sim-controls input[type='number'] {
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid #243052;
+  background: #0b1020;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.sim-controls button {
+  width: 100%;
+  padding: 0.55rem;
+  margin-bottom: 0.5rem;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.sim-controls button.primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.sim-controls button.secondary {
+  background: #1a2744;
+  color: #e8ecf4;
+}
+
+.sim-controls button:hover {
+  filter: brightness(1.1);
+}
+
+.sim-controls .stat {
+  background: #0b1020;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.sim-controls .stat strong {
+  color: #fff;
+}
+
+.sim-info {
+  margin-top: 1.25rem;
+  background: #141c32;
+  border: 1px solid #243052;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  color: #9aa8c4;
+  font-size: 0.9rem;
+}
+
+.sim-info h3 {
+  color: #fff;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 0.75rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.4rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid #243052;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+}
+
+.data-table th {
+  color: #9aa8c4;
+  font-weight: 600;
+}
+
+.data-table tr.highlight {
+  background: #1a2744;
+}
+
+.preset-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.preset-buttons button {
+  width: auto;
+  flex: 1 1 auto;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+}
