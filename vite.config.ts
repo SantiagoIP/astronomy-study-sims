@@ -3,6 +3,12 @@ import { resolve } from 'path'
 
 export default defineConfig({
   base: './',
+  server: {
+    allowedHosts: true,
+  },
+  preview: {
+    allowedHosts: true,
+  },
   build: {
     rollupOptions: {
       input: {
